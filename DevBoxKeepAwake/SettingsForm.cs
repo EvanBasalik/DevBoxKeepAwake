@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Diagnostics;
+
 namespace DevBoxKeepAwake;
 
 internal partial class SettingsForm : Form
@@ -174,9 +177,17 @@ internal partial class SettingsForm : Form
         listTargets.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = Localization.Text("ColumnName"), ReadOnly = true });
         listTargets.Columns.Add(new DataGridViewTextBoxColumn { Name = "FileName", HeaderText = Localization.Text("ColumnFileName"), ReadOnly = true });
         listTargets.Columns.Add(new DataGridViewTextBoxColumn { Name = "ProcessName", HeaderText = Localization.Text("ColumnProcessName"), ReadOnly = true });
-        listTargets.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Enabled", HeaderText = Localization.Text("ColumnEnabled"), ReadOnly = true });
+        listTargets.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Enabled", HeaderText = Localization.Text("ColumnEnabled"), ReadOnly = false });
 
         listTargets.DoubleClick += (_, _) => EditSelectedTarget();
+        listTargets.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (listTargets.IsCurrentCellDirty)
+            {
+                listTargets.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
+        listTargets.CellValueChanged += (_, e) => OnTargetGridCellValueChanged(listTargets, e);
 
         var targetButtonsPanel = new FlowLayoutPanel
         {
@@ -200,6 +211,28 @@ internal partial class SettingsForm : Form
             AccessibleName = Localization.Text("AddTargetAccessibleName"),
             AccessibleDescription = Localization.Text("AddTargetAccessibleDescription"),
         };
+        var btnAddFromProcess = new Button
+        {
+            Text = Localization.Text("ButtonAddFromProcess"),
+            Width = 180,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(8, 4, 8, 4),
+            TabIndex = 5,
+            AccessibleName = Localization.Text("AddFromProcessAccessibleName"),
+            AccessibleDescription = Localization.Text("AddFromProcessAccessibleDescription"),
+        };
+        var btnAddFromExecutable = new Button
+        {
+            Text = Localization.Text("ButtonAddFromExecutable"),
+            Width = 180,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(8, 4, 8, 4),
+            TabIndex = 6,
+            AccessibleName = Localization.Text("AddFromExecutableAccessibleName"),
+            AccessibleDescription = Localization.Text("AddFromExecutableAccessibleDescription"),
+        };
         var btnEdit = new Button
         {
             Text = Localization.Text("ButtonEditTarget"),
@@ -207,7 +240,7 @@ internal partial class SettingsForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Padding = new Padding(8, 4, 8, 4),
-            TabIndex = 5,
+            TabIndex = 7,
             AccessibleName = Localization.Text("EditTargetAccessibleName"),
             AccessibleDescription = Localization.Text("EditTargetAccessibleDescription"),
         };
@@ -218,16 +251,20 @@ internal partial class SettingsForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Padding = new Padding(8, 4, 8, 4),
-            TabIndex = 6,
+            TabIndex = 8,
             AccessibleName = Localization.Text("DeleteTargetAccessibleName"),
             AccessibleDescription = Localization.Text("DeleteTargetAccessibleDescription"),
         };
 
         btnAdd.Click += (_, _) => AddTarget();
+        btnAddFromProcess.Click += (_, _) => AddTargetFromRunningProcess();
+        btnAddFromExecutable.Click += (_, _) => AddTargetFromExecutable();
         btnEdit.Click += (_, _) => EditSelectedTarget();
         btnDelete.Click += (_, _) => DeleteSelectedTarget();
 
         targetButtonsPanel.Controls.Add(btnAdd);
+        targetButtonsPanel.Controls.Add(btnAddFromProcess);
+        targetButtonsPanel.Controls.Add(btnAddFromExecutable);
         targetButtonsPanel.Controls.Add(btnEdit);
         targetButtonsPanel.Controls.Add(btnDelete);
 
@@ -259,6 +296,23 @@ internal partial class SettingsForm : Form
         ResumeLayout(false);
     }
 
+    private void OnTargetGridCellValueChanged(DataGridView listTargets, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.RowIndex >= _settings.Targets.Count)
+        {
+            return;
+        }
+
+        if (!string.Equals(listTargets.Columns[e.ColumnIndex].Name, "Enabled", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var cellValue = listTargets.Rows[e.RowIndex].Cells[e.ColumnIndex].Value;
+        var isEnabled = cellValue as bool? ?? false;
+        _settings.Targets[e.RowIndex].Enabled = isEnabled;
+    }
+
     private void PopulateForm()
     {
         var numMousePoll = Controls.Cast<Control>().SelectMany(c => GetAllControls(c))
@@ -284,7 +338,252 @@ internal partial class SettingsForm : Form
                 );
             }
         }
+
     }
+
+    private void AddTargetFromRunningProcess()
+    {
+        var processes = GetRunningProcessCandidates();
+        if (processes.Count == 0)
+        {
+            MessageBox.Show(
+                this,
+                Localization.Text("NoRunningProcessesMessage"),
+                Localization.Text("AddFromProcessCaption"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            return;
+        }
+
+        using var picker = new Form
+        {
+            Text = Localization.Text("AddFromProcessDialogTitle"),
+            Width = 900,
+            Height = 520,
+            MinimumSize = new Size(760, 460),
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.Sizable,
+            Icon = AppIconProvider.Load(),
+            ShowIcon = true,
+        };
+
+        var mainLayout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Padding(12),
+            ColumnCount = 1,
+            RowCount = 3,
+        };
+        mainLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        mainLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var lblPrompt = new Label
+        {
+            Text = Localization.Text("AddFromProcessPrompt"),
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 8),
+        };
+
+        var list = new ListBox
+        {
+            Dock = DockStyle.Fill,
+            IntegralHeight = false,
+            DisplayMember = nameof(RunningProcessOption.DisplayText),
+            DataSource = processes,
+        };
+
+        var footer = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = new Padding(0, 8, 0, 0),
+        };
+
+        var btnOk = new Button
+        {
+            Text = Localization.Text("ButtonOk"),
+            DialogResult = DialogResult.OK,
+            Width = 90,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(8, 4, 8, 4),
+        };
+
+        var btnCancel = new Button
+        {
+            Text = Localization.Text("ButtonCancel"),
+            DialogResult = DialogResult.Cancel,
+            Width = 90,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(8, 4, 8, 4),
+        };
+
+        footer.Controls.Add(btnCancel);
+        footer.Controls.Add(btnOk);
+
+        mainLayout.Controls.Add(lblPrompt, 0, 0);
+        mainLayout.Controls.Add(list, 0, 1);
+        mainLayout.Controls.Add(footer, 0, 2);
+        picker.Controls.Add(mainLayout);
+
+        picker.AcceptButton = btnOk;
+        picker.CancelButton = btnCancel;
+
+        if (picker.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        if (list.SelectedItem is not RunningProcessOption selected)
+        {
+            MessageBox.Show(
+                this,
+                Localization.Text("SelectRunningProcessMessage"),
+                Localization.Text("AddFromProcessCaption"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            return;
+        }
+
+        var target = new KeepAliveTargetSettings
+        {
+            Name = EnsureUniqueTargetName(selected.ProcessName),
+            FileName = selected.FileName,
+            ProcessName = selected.ProcessName,
+            WorkingDirectory = Path.GetDirectoryName(selected.FileName),
+            Arguments = string.Empty,
+            CreateNoWindow = true,
+            Enabled = true,
+        };
+
+        _settings.Targets.Add(target);
+        RefreshTargetList();
+    }
+
+    private void AddTargetFromExecutable()
+    {
+        using var fileDialog = new OpenFileDialog
+        {
+            Title = Localization.Text("AddFromExecutableDialogTitle"),
+            Filter = Localization.Text("ExecutableFileDialogFilter"),
+            CheckFileExists = true,
+            CheckPathExists = true,
+            Multiselect = false,
+        };
+
+        if (fileDialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var executablePath = fileDialog.FileName;
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            return;
+        }
+
+        var processName = Path.GetFileNameWithoutExtension(executablePath);
+        var target = new KeepAliveTargetSettings
+        {
+            Name = EnsureUniqueTargetName(processName),
+            FileName = executablePath,
+            ProcessName = processName,
+            WorkingDirectory = Path.GetDirectoryName(executablePath),
+            Arguments = string.Empty,
+            CreateNoWindow = true,
+            Enabled = true,
+        };
+
+        _settings.Targets.Add(target);
+        RefreshTargetList();
+    }
+
+    private static List<RunningProcessOption> GetRunningProcessCandidates()
+    {
+        var options = new List<RunningProcessOption>();
+
+        foreach (var process in Process.GetProcesses())
+        {
+            try
+            {
+                if (process.HasExited || string.IsNullOrWhiteSpace(process.ProcessName))
+                {
+                    continue;
+                }
+
+                var executablePath = TryGetExecutablePath(process);
+                if (string.IsNullOrWhiteSpace(executablePath))
+                {
+                    continue;
+                }
+
+                options.Add(new RunningProcessOption(
+                    process.ProcessName,
+                    executablePath,
+                    process.Id,
+                    $"{process.ProcessName} (PID {process.Id}) - {executablePath}"));
+            }
+            catch
+            {
+                // Ignore processes that cannot be inspected.
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+
+        return options
+            .OrderBy(option => option.ProcessName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(option => option.ProcessId)
+            .ToList();
+    }
+
+    private static string? TryGetExecutablePath(Process process)
+    {
+        try
+        {
+            return process.MainModule?.FileName;
+        }
+        catch (Win32Exception)
+        {
+            return null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private string EnsureUniqueTargetName(string preferredName)
+    {
+        var baseName = string.IsNullOrWhiteSpace(preferredName)
+            ? Localization.Text("DefaultTargetName")
+            : preferredName.Trim();
+
+        if (_settings.Targets.All(target => !string.Equals(target.Name, baseName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return baseName;
+        }
+
+        var suffix = 2;
+        string candidate;
+        do
+        {
+            candidate = $"{baseName} ({suffix})";
+            suffix++;
+        }
+        while (_settings.Targets.Any(target => string.Equals(target.Name, candidate, StringComparison.OrdinalIgnoreCase)));
+
+        return candidate;
+    }
+
+    private sealed record RunningProcessOption(string ProcessName, string FileName, int ProcessId, string DisplayText);
 
     private void AddTarget()
     {

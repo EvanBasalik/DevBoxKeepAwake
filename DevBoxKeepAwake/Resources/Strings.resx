@@ -16,6 +16,8 @@
   <data name="ColumnProcessName" xml:space="preserve"><value>Process Name</value></data>
   <data name="ColumnEnabled" xml:space="preserve"><value>Enabled</value></data>
   <data name="ButtonAddTarget" xml:space="preserve"><value>Add Target</value></data>
+  <data name="ButtonAddFromProcess" xml:space="preserve"><value>Add Running Process</value></data>
+  <data name="ButtonAddFromExecutable" xml:space="preserve"><value>Add Executable</value></data>
   <data name="ButtonEditTarget" xml:space="preserve"><value>Edit Target</value></data>
   <data name="ButtonDeleteTarget" xml:space="preserve"><value>Delete Target</value></data>
   <data name="AutoProcessName" xml:space="preserve"><value>(auto)</value></data>
@@ -26,6 +28,13 @@
   <data name="ConfirmDeleteCaption" xml:space="preserve"><value>Confirm Delete</value></data>
   <data name="ErrorCaption" xml:space="preserve"><value>Error</value></data>
   <data name="ErrorSavingSettingsMessage" xml:space="preserve"><value>Error saving settings: {0}</value></data>
+  <data name="AddFromProcessCaption" xml:space="preserve"><value>Add Running Process</value></data>
+  <data name="NoRunningProcessesMessage" xml:space="preserve"><value>No runnable processes were found.</value></data>
+  <data name="AddFromProcessDialogTitle" xml:space="preserve"><value>Select Running Process</value></data>
+  <data name="AddFromProcessPrompt" xml:space="preserve"><value>Select a running process to add as a keepalive target:</value></data>
+  <data name="SelectRunningProcessMessage" xml:space="preserve"><value>Please select a process to add.</value></data>
+  <data name="AddFromExecutableDialogTitle" xml:space="preserve"><value>Select Executable</value></data>
+  <data name="ExecutableFileDialogFilter" xml:space="preserve"><value>Executable Files (*.exe)|*.exe|All Files (*.*)|*.*</value></data>
 
   <data name="TargetEditTitle" xml:space="preserve"><value>Edit Target</value></data>
   <data name="TargetNameLabel" xml:space="preserve"><value>Name:</value></data>
@@ -59,6 +68,10 @@
   <data name="TargetsGridAccessibleDescription" xml:space="preserve"><value>List of configured keepalive targets.</value></data>
   <data name="AddTargetAccessibleName" xml:space="preserve"><value>Add Target</value></data>
   <data name="AddTargetAccessibleDescription" xml:space="preserve"><value>Create a new keepalive target.</value></data>
+  <data name="AddFromProcessAccessibleName" xml:space="preserve"><value>Add Running Process</value></data>
+  <data name="AddFromProcessAccessibleDescription" xml:space="preserve"><value>Add a target by selecting a currently running process.</value></data>
+  <data name="AddFromExecutableAccessibleName" xml:space="preserve"><value>Add Executable</value></data>
+  <data name="AddFromExecutableAccessibleDescription" xml:space="preserve"><value>Add a target by browsing to an executable file.</value></data>
   <data name="EditTargetAccessibleName" xml:space="preserve"><value>Edit Target</value></data>
   <data name="EditTargetAccessibleDescription" xml:space="preserve"><value>Edit the selected keepalive target.</value></data>
   <data name="DeleteTargetAccessibleName" xml:space="preserve"><value>Delete Target</value></data>
