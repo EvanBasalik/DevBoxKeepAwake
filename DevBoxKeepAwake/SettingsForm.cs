@@ -5,6 +5,7 @@ namespace DevBoxKeepAwake;
 
 internal partial class SettingsForm : Form
 {
+    private readonly IContainer _components = new Container();
     private readonly AppSettings _settings;
     private readonly string _configPath;
     private readonly FileLogger _logger;
@@ -22,9 +23,25 @@ internal partial class SettingsForm : Form
         ValidateConfiguredTargets(showDialog: true);
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _components.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private void InitializeComponent()
     {
         SuspendLayout();
+
+        var toolTip = new ToolTip(_components)
+        {
+            AutoPopDelay = 20000,
+            ShowAlways = true,
+        };
 
         var footerPanel = new FlowLayoutPanel
         {
@@ -135,6 +152,11 @@ internal partial class SettingsForm : Form
         settingsLayout.Controls.Add(numMousePoll, 1, 0);
         settingsLayout.Controls.Add(lblCheckTime, 0, 1);
         settingsLayout.Controls.Add(numCheckTime, 1, 1);
+
+        toolTip.SetToolTip(lblMousePoll, numMousePoll.AccessibleDescription);
+        toolTip.SetToolTip(numMousePoll, numMousePoll.AccessibleDescription);
+        toolTip.SetToolTip(lblCheckTime, numCheckTime.AccessibleDescription);
+        toolTip.SetToolTip(numCheckTime, numCheckTime.AccessibleDescription);
 
         var lblTargets = new Label
         {

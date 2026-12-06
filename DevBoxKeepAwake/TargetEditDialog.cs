@@ -1,7 +1,10 @@
+using System.ComponentModel;
+
 namespace DevBoxKeepAwake;
 
 internal partial class TargetEditDialog : Form
 {
+    private readonly IContainer _components = new Container();
     private readonly KeepAliveTargetSettings _target;
 
     public TargetEditDialog(KeepAliveTargetSettings? existingTarget = null)
@@ -13,8 +16,24 @@ internal partial class TargetEditDialog : Form
 
     public KeepAliveTargetSettings Target => _target;
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _components.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private void InitializeComponent()
     {
+        var toolTip = new ToolTip(_components)
+        {
+            AutoPopDelay = 20000,
+            ShowAlways = true,
+        };
+
         var mainLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -72,6 +91,20 @@ internal partial class TargetEditDialog : Form
         mainLayout.Controls.Add(lblEnabled, 0, 5);
         mainLayout.Controls.Add(chkEnabled, 1, 5);
         mainLayout.Controls.Add(chkCreateNoWindow, 1, 6);
+
+        toolTip.SetToolTip(lblName, txtName.AccessibleDescription);
+        toolTip.SetToolTip(txtName, txtName.AccessibleDescription);
+        toolTip.SetToolTip(lblFileName, txtFileName.AccessibleDescription);
+        toolTip.SetToolTip(txtFileName, txtFileName.AccessibleDescription);
+        toolTip.SetToolTip(lblArguments, txtArguments.AccessibleDescription);
+        toolTip.SetToolTip(txtArguments, txtArguments.AccessibleDescription);
+        toolTip.SetToolTip(lblProcessName, txtProcessName.AccessibleDescription);
+        toolTip.SetToolTip(txtProcessName, txtProcessName.AccessibleDescription);
+        toolTip.SetToolTip(lblWorkingDir, txtWorkingDir.AccessibleDescription);
+        toolTip.SetToolTip(txtWorkingDir, txtWorkingDir.AccessibleDescription);
+        toolTip.SetToolTip(lblEnabled, chkEnabled.AccessibleDescription);
+        toolTip.SetToolTip(chkEnabled, chkEnabled.AccessibleDescription);
+        toolTip.SetToolTip(chkCreateNoWindow, chkCreateNoWindow.AccessibleDescription);
 
         var buttonPanel = new FlowLayoutPanel
         {

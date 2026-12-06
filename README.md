@@ -23,6 +23,9 @@ Right-click the tray icon to access:
 - **Open logs folder**: Opens the logs directory.
 - **Exit**: Exits the application.
 
+Hover over a setting or its label to see a tooltip that explains the value.
+Tooltips also explain the fields in the target editor.
+
 ## Configuration
 
 Edit `%LocalAppData%\DevBox Keep Awake\appsettings.json`.
